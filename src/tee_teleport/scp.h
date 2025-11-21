@@ -22,12 +22,6 @@ struct TeePortalContainerType {
     char containerid[PARAM_LEN];
 };
 
-int TeeScp(int mode, const char *srcPath, const char *dstPath, const char *filename, uint32_t sessionID);
-int TeeInstall(int mode, const char *filename, uint32_t *sessionID);
-int TeeUninstall(int mode);
-int TeeList(int mode);
-int TeeDestroy(uint32_t sessionID);
-int TeeDelete(uint32_t sessionID);
 int TeeSendContainerMsg(const struct TeePortalContainerType *config, uint32_t mode);
 int TeeClean(int grpId);
 int TeeRconfig(struct TeePortalRConfigType *config, long nsid);
