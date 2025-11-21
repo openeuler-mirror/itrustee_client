@@ -11,15 +11,9 @@
  */
 
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <errno.h>
 #include <unistd.h>
-#include <sys/types.h>
-#include <sys/stat.h>
 #include <sys/ioctl.h>
 #include <fcntl.h>
-#include <unistd.h>
 #include <securec.h>
 
 #include "scp.h"
@@ -29,7 +23,6 @@
 #include "tc_ns_client.h"
 #include "tee_version_check.h"
 #include "portal.h"
-#include "posix_proxy.h"
 
 #define DEF_PORTAL_SIZE (16 * 1024 * 1024)   /* 16MB */
 static int g_devFd = -EINVAL;

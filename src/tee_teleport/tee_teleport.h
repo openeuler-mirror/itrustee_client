@@ -19,31 +19,11 @@
 #include <unistd.h>
 #include "portal.h"
 #include "scp.h"
-#include "run.h"
 #include "securec.h"
 
-#define PARAM_NUM_MAX 64
 #define PARAM_LEN_MAX PATH_MAX
-#define LOG_NAME "tee.log"
 
 enum TeleportArgType {
-    TP_INSTALL,
-    TP_IMPORT,
-    TP_TYPE,
-    TP_CREATE,
-    TP_RUN,
-    TP_ID,
-    TP_INPUT,
-    TP_OUTPUT,
-    TP_RENAME,
-    TP_SAVE,
-    TP_PARAM,
-    TP_DELETE,
-    TP_OPTIMIZATION,
-    TP_QUERY,
-    TP_DESTROY,
-    TP_UNINSTALL,
-    TP_LIST,
     TP_HELP,
     TP_CONTAINER,
     TP_CLEAN,
@@ -55,25 +35,12 @@ enum TeleportArgType {
     TP_CPUSET,
     TP_CPUS,
     TP_DISK_SIZE,
-    TP_ENV,
     TP_TYPE_MAX,
 };
 
 #define PARAM_LEN 64
 struct TeeTeleportArgs {
     bool cmd[TP_TYPE_MAX];
-    char installPath[PATH_MAX];
-    char importPath[PATH_MAX];
-    char typeParam[PARAM_LEN];
-    char createPath[PATH_MAX];
-    char runPath[PATH_MAX];
-    char idPath[PATH_MAX];
-    char inputPath[PATH_MAX];
-    char outputPath[PATH_MAX];
-    char renamePath[PATH_MAX];
-    char savePath[PATH_MAX];
-    char paramVal[PARAM_LEN_MAX];
-    char optimization[PARAM_LEN_MAX];
     char containerMsg[PARAM_LEN_MAX];
     char grpId[PARAM_LEN];
     char nsId[PARAM_LEN];
