@@ -427,7 +427,7 @@ static void ReleaseSharedMemory(TEEC_SharedMemoryHidl *sharedMem)
     }
 
     if (sharedMem->flags == TEEC_MEM_SHARED_INOUT || sharedMem->flags == TEEC_MEM_REGISTER_INOUT) {
-        free(sharedMem->buffer);
+        munmap(sharedMem->buffer, sharedMem->size);
     } else {
         if ((sharedMem->buffer != ZERO_SIZE_PTR) && (sharedMem->size != 0)) {
             if (munmap(sharedMem->buffer, sharedMem->size) != 0) {
@@ -1342,13 +1342,19 @@ static TEEC_Result AllocateSharedMem(TEEC_SharedMemoryHidl *sharedMem)
         return (TEEC_Result)TEEC_ERROR_BAD_PARAMETERS;
     }
 
-    sharedMem->buffer = malloc(sharedMem->size);
-    if (sharedMem->buffer == NULL) {
+    sharedMem->buffer = mmap(NULL, sharedMem->size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (sharedMem->buffer == MAP_FAILED) {
         return (TEEC_Result)TEEC_ERROR_OUT_OF_MEMORY;
+    }
+    if (madvise(sharedMem->buffer, sharedMem->size, MADV_NOHUGEPAGE) != 0) {
+        tloge("madvise failed");
+        munmap(sharedMem->buffer, sharedMem->size);
+        return (TEEC_Result)TEEC_ERROR_GENERIC;
     }
 
     rc = memset_s(sharedMem->buffer, sharedMem->size, 0, sharedMem->size);
     if (rc != EOK) {
+        munmap(sharedMem->buffer, sharedMem->size);
         return (TEEC_Result)TEEC_ERROR_SECURITY;
     }
     return TEEC_SUCCESS;
