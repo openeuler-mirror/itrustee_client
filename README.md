@@ -10,7 +10,7 @@
 
 1）下载client代码。
 
-2）下载libboundscheck库，下载地址：<https://gitee.com/openeuler/libboundscheck>。
+2）下载libboundscheck库，下载地址：<https://atomgit.com/openeuler/libboundscheck>。
 
 3）解压libboundscheck，放到源码目录。
 
