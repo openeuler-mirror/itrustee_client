@@ -9,7 +9,7 @@ agentd is used to support secure storage in container.
 
 #### Depend on
 These modules depend on open source libboundscheck, please download it here:
-https://gitee.com/openeuler/libboundscheck ,
+https://atomgit.com/openeuler/libboundscheck ,
 and unzip it in current directory like this.
 libteec_vendor
   |--libboundscheck
