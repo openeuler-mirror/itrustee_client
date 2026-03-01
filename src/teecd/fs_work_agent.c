@@ -35,6 +35,11 @@
 #endif
 #define LOG_TAG       "teecd_agent"
 
+#define USEC_PER_SEC    1000000ULL
+#define USEC_PER_MSEC   1000ULL
+#define NSEC_PER_USEC   1000ULL
+#define FSCMD_TIMEOUT_US (1 * USEC_PER_SEC)
+
 static int32_t CopyFile(const char *fromPath, const char *toPath);
 
 /* record the current g_userId and g_storageId */
@@ -122,11 +127,6 @@ static void SetCurrentStorageId(uint32_t id)
 static uint32_t GetCurrentStorageId(void)
 {
     return g_storageId;
-}
-
-int32_t IsUserDataReady(void)
-{
-    return 1;
 }
 
 /* open file list head */
@@ -741,6 +741,13 @@ static int32_t CheckPartitionReady(const char *mntDir)
     return 1;
 }
 
+static inline uint64_t GetTimeStampUs(void)
+{
+    struct timespec ts = { 0 };
+    (void)clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * USEC_PER_SEC + ts.tv_nsec / NSEC_PER_USEC;
+}
+
 static int CheckOpenWorkValid(struct SecStorageType *transControl, bool isBackup, char *nameBuff, size_t nameLen)
 {
     int ret = 0;
@@ -1330,6 +1337,8 @@ void *FsWorkThread(void *control)
         return NULL;
     }
 
+    uint64_t tsStart, tsEnd;
+
     transControl->magic = AGENT_FS_ID;
     while (1) {
         ret = ioctl(fsFd, TC_NS_CLIENT_IOCTL_WAIT_EVENT, AGENT_FS_ID);
@@ -1338,11 +1347,7 @@ void *FsWorkThread(void *control)
             break;
         }
 
-        if (IsUserDataReady() == 0) {
-            transControl->ret = -1;
-            tloge("do secure storage while userdata is not ready, skip!\n");
-            goto FILE_WORK_DONE;
-        }
+        tsStart = GetTimeStampUs();
 
         if ((transControl->cmd < SEC_MAX) && (g_fsWorkTbl[transControl->cmd].fn != NULL)) {
             g_fsWorkTbl[transControl->cmd].fn(transControl);
@@ -1350,7 +1355,11 @@ void *FsWorkThread(void *control)
             tloge("fs agent error cmd:transControl->cmd=%x\n", transControl->cmd);
         }
 
-    FILE_WORK_DONE:
+        tsEnd = GetTimeStampUs();
+        if (tsEnd - tsStart > FSCMD_TIMEOUT_US) {
+            tlogw("fs agent timeout, cmd=0x%x, cost=%llums\n",
+                transControl->cmd, (tsEnd - tsStart) / USEC_PER_MSEC);
+        }
 
         __asm__ volatile("isb");
         __asm__ volatile("dsb sy");
