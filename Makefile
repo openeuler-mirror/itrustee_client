@@ -8,6 +8,7 @@ TARGET_TEE_TELEPORT := tee_teleport
 TARGET_AGENTD := agentd
 WITH_CONFIDENTIAL_CONTAINER ?= true
 CROSS_DOMAIN_PERF := y
+CONFIG_TA_GET_CA_CMDLINE := n
 
 COMMON_CFLAGS :=
 ifeq ($(WITH_CONFIDENTIAL_CONTAINER), true)
@@ -86,6 +87,10 @@ APP_CFLAGS += -DDYNAMIC_DRV_DIR=\"/var/itrustee/tee_dynamic_drv/\" -DDYNAMIC_CRY
 APP_CFLAGS += -Iinclude -Iinclude/cloud -Iext_include -Ilibboundscheck/include -Iinclude -Isrc/inc -Isrc/teecd/  -Isrc/authentication/ -Isrc/libteec_vendor/ -Isrc/common
 APP_CFLAGS += -Werror -Wall -Wextra -fstack-protector-all -Wl,-z,relro,-z,now,-z,noexecstack -s -fPIE -pie -D_FORTIFY_SOURCE=2 -O2
 APP_LDFLAGS += -lboundscheck -Llibboundscheck/lib -lpthread -lcrypto
+
+ifeq ($(CONFIG_TA_GET_CA_CMDLINE), y)
+APP_CFLAGS += -DCA_CMDLINE_SIZE=4096 -DCONFIG_TA_GET_CA_CMDLINE
+endif
 
 CFG_ENG = user
 ifneq ($(strip $(CFG_ENG)), user)

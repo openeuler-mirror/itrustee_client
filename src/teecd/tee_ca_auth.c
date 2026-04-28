@@ -29,19 +29,32 @@
 static int GetLoginInfoNonHidl(const struct ucred *cr, int fd, uint8_t *buf, unsigned int bufLen)
 {
     int ret;
+    unsigned int tempLen = bufLen;
 
-    ret = TeeGetNativeCert(cr->pid, cr->uid, &bufLen, buf);
+    ret = TeeGetNativeCert(cr->pid, cr->uid, &tempLen, buf);
     if (ret != 0) {
         tloge("CERT check failed<%d>\n", ret);
-        /* Inform the driver the cert could not be set */
-        ret = ioctl(fd, TC_NS_CLIENT_IOCTL_LOGIN, NULL);
-        if (ret != 0) {
-            tloge("Failed to set login information for client err=%d!\n", ret);
-        }
-        return -1;
+        goto error;
     }
 
+#ifdef CONFIG_TA_GET_CA_CMDLINE
+    unsigned int usedLen = tempLen;
+    tempLen = bufLen - tempLen;
+    ret = TeeGetCaCmdline(cr->pid, buf + usedLen, &tempLen);
+    if (ret != 0) {
+        tloge("Get ca cmdline failed<%d>\n", ret);
+        goto error;
+    }
+#endif
     return ret;
+
+error:
+    /* Inform the driver the cert could not be set */
+    ret = ioctl(fd, TC_NS_CLIENT_IOCTL_LOGIN, NULL);
+    if (ret != 0) {
+        tloge("Failed to set login information for client err=%d!\n", ret);
+    }
+    return -1;
 }
 
 static int GetLoginInfo(const struct ucred *cr, const CaRevMsg *caRevInfo, int fd, uint8_t *buf, unsigned int bufLen)
@@ -57,7 +70,11 @@ static int GetLoginInfo(const struct ucred *cr, const CaRevMsg *caRevInfo, int f
 int SendLoginInfo(const struct ucred *cr, const CaRevMsg *caRevInfo, int fd)
 {
     int ret;
-    unsigned int bufLen = BUF_MAX_SIZE;
+    unsigned int bufLen =
+#ifdef CONFIG_TA_GET_CA_CMDLINE
+        CA_CMDLINE_SIZE +
+#endif
+        BUF_MAX_SIZE;
 
     if (cr == NULL || caRevInfo == NULL) {
         tloge("bad parameters\n");
