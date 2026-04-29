@@ -23,10 +23,13 @@ extern "C" {
 #endif
 
 #define MAX_PATH_LENGTH        256
+#define MAX_CMDLINE_LENGTH     4096
 
 #define MAX_NAME_LENGTH        256
 
+#ifndef BUF_MAX_SIZE
 #define BUF_MAX_SIZE           4096
+#endif
 #define CMD_MAX_SIZE           1024
 #define BACKLOG_LEN            10
 #define HASH_FILE_MAX_SIZE     (16 * 1024)
@@ -78,6 +81,8 @@ typedef struct {
 #define NON_HIDL_SIDE 0xffe1
 
 int TeeGetPkgName(int caPid, char *path, size_t pathLen);
+
+int TeeGetCaCmdline(int caPid, uint8_t *buffer, uint32_t *len);
 
 int TeeGetUserName(int caPid, unsigned int caUid, char *userName, size_t nameLen);
 

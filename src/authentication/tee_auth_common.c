@@ -203,6 +203,9 @@ static int ReadCmdLine(const char *path, char *buffer, size_t bufferLen, char *c
     }
     (void)fclose(fd);
 
+    if (caName == NULL || nameLen == 0)
+        return bytesRead;
+
     size_t firstStringLen = strnlen(buffer, bufferLen - 1);
     errno_t res = strncpy_s(caName, nameLen - 1, buffer, firstStringLen);
     if (res != EOK) {
@@ -268,6 +271,64 @@ int TeeGetPkgName(int caPid, char *path, size_t pathLen)
 
     return 0;
 }
+
+#ifdef CONFIG_TA_GET_CA_CMDLINE
+static void parse_cmdline(char *str, int len)
+{
+    for (int i = 0; i < len - 1; ++i) {
+        if (str[i] == 0) {
+            str[i] = ' ';
+        }
+    }
+}
+
+int TeeGetCaCmdline(int caPid, uint8_t *buffer, uint32_t *len)
+{
+    char path[MAX_PATH_LENGTH] = { 0 };
+    char cmdline[MAX_CMDLINE_LENGTH] = { 0 };
+    uint32_t freeLen = *len;
+
+    if (buffer == NULL || *len < MAX_CMDLINE_LENGTH + sizeof(uint32_t)) {
+        tloge("buffer is null or len invalid\n");
+        return -1;
+    }
+
+    int ret = snprintf_s(path, sizeof(path), sizeof(path) - 1, "/proc/%d/cmdline", caPid);
+    if (ret == -1) {
+        tloge("tee get ca cmdline snprintf_s err %d\n", ret);
+        return ret;
+    }
+
+    int bytesRead = ReadCmdLine(path, cmdline, MAX_CMDLINE_LENGTH, NULL, 0);
+    if (bytesRead <= 0) {
+        tloge("tee get ca cmdline err\n");
+        return -1;
+    }
+    parse_cmdline(cmdline, bytesRead);
+
+    *len = 0;
+
+    ret = memcpy_s(buffer, freeLen, &bytesRead, sizeof(uint32_t));
+    if (ret != EOK) {
+        tloge("copy cmdline length failed, err %d\n", ret);
+        return ret;
+    }
+
+    buffer  += sizeof(uint32_t);
+    *len    += (uint32_t)sizeof(bytesRead);
+    freeLen -= (uint32_t)sizeof(bytesRead);
+
+    ret = memcpy_s(buffer, freeLen, &cmdline, bytesRead);
+    if (ret != EOK) {
+        tloge("copy cmdline failed, err %d\n", ret);
+        return ret;
+    }
+    *len += (uint32_t)bytesRead;
+
+    tlogd("get ca cmdline len %d, str: %s\n", bytesRead, (char *)cmdline);
+    return 0;
+}
+#endif
 
 static int TeeCheckCaPath(unsigned int uid, int pid, const char *auth_ctx)
 {
