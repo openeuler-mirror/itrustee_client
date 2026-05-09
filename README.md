@@ -29,7 +29,8 @@ itrustee_client
 4）cd xxx(client 源码路径) 。
 
 5）make 编译出可执行文件teecd，tlogcat，动态库libteec.so，tee_teleport，agentd，存放在新创建的dist目录下。
-
+注意：make编译时，带上TEE_LOG_PATH_BASE参数可以指定teeos和ta的日志存储路径，前提需要确保该路径存在，该方法同样适用于单编tlogcat的情况。
+如：TEE_LOG_PATH_BASE=/test/log make，编译出来的tlogcat二进制会将teeos和ta日志落盘在/test/log/tee目录。
 6）只编译某一个组件，运行命令：
 
 ```

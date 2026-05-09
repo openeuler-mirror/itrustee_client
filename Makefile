@@ -163,7 +163,14 @@ LOG_SOURCES := src/tlogcat/tarzip.c  \
 	src/common/tee_version_check.c
 
 LOG_CFLAGS += -Werror -Wall -Wextra -DCONFIG_KUNPENG_PLATFORM -DCONFIG_AUTH_USERNAME
+ifeq ($(TEE_LOG_PATH_BASE),)
 LOG_CFLAGS += -DTEE_LOG_PATH_BASE=\"/var/log\"
+else
+LOG_CFLAGS += -DTEE_LOG_PATH_BASE=\"$(TEE_LOG_PATH_BASE)\"
+ifeq ($(filter /%,$(TEE_LOG_PATH_BASE)),)
+$(error TEE_LOG_PATH_BASE [$(TEE_LOG_PATH_BASE)] must a linux absolute path )
+endif
+endif
 
 LOG_CFLAGS += -Werror -Wall -Wextra -fstack-protector-all -Wl,-z,relro,-z,now,-z,noexecstack -s -fPIE -pie -D_FORTIFY_SOURCE=2 -O2
 LOG_CFLAGS += -Iinclude -Iinclude/cloud -Iext_include -Ilibboundscheck/include -Iinclude -Isrc/inc -Isrc/tlogcat/ -Isrc/common
@@ -171,6 +178,7 @@ LOG_LDFLAGS += -lboundscheck -Llibboundscheck/lib -lz
 LOG_OBJECTS := $(LOG_SOURCES:.c=.o)
 $(TARGET_LOG): $(TARGET_LIBSEC) $(LOG_SOURCES)
 	@echo "compile tlogcat"
+	@echo "TEE_LOG_PATH_BASE is $(TEE_LOG_PATH_BASE)"
 	@$(CC) $(LOG_CFLAGS) -o $@ $(LOG_SOURCES) $(LOG_LDFLAGS)
 	@mkdir -p $(TARGET_DIR)
 	@mv tlogcat $(TARGET_DIR)
