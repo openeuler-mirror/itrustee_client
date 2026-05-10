@@ -35,6 +35,9 @@ make tee_teleport
 at the same time, we can get a library libboundscheck.so.
 All the generated files are stored in the newly created directory dist.
 
+When building with make, you can specify the log storage path for teeos and ta by passing the TEE_LOG_PATH_BASE parameter.
+Please ensure the target directory already exists before compilation. This method also applies when building tlogcat alone.
+
 #### How to use
 Run teecd or tlogcat
 1) Copy teecd or tlogcat to usr/bin, copy libteec.so & libboundscheck.so to usr/lib[64].
