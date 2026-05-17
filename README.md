@@ -29,8 +29,7 @@ itrustee_client
 4）cd xxx(client 源码路径) 。
 
 5）make 编译出可执行文件teecd，tlogcat，动态库libteec.so，tee_teleport，agentd，存放在新创建的dist目录下。
-注意：make编译时，带上TEE_LOG_PATH_BASE参数可以指定teeos和ta的日志存储路径，前提需要确保该路径存在，该方法同样适用于单编tlogcat的情况。
-如：TEE_LOG_PATH_BASE=/test/log make，编译出来的tlogcat二进制会将teeos和ta日志落盘在/test/log/tee目录。
+
 6）只编译某一个组件，运行命令：
 
 ```
@@ -42,6 +41,12 @@ make tee_teleport
 ```
 
 7）编译的同时，会生成一个动态库 libboundscheck.so， 所有新生成的文件，都存放在新创建的dist目录下。
+
+8) 用户可以在编译时指定teeos/ta/agentd进程/libteec.so的输出日志，方法如下： 
+a、TEE_LOG_PATH_BASE参数可以指定teeos和ta的日志存储路径，前提需要确保该路径存在，该方法同样适用于单编tlogcat的情况。
+b、CUSTOM_AGENTD_LOGGING可以指定agentd进程日志保存的文件，如果该文件(包含目录)不存在，编译时会创建该文件(包含目录)。
+c、CONFIG_CUSTOM_LIBTEEC_LOGGING=true，CA需要自己实现LogPrint函数(输入输出参考tee_custom_log.c)，可以让libteec.so按照自实现的LogPrint函数输出日志。
+编译方法示例：TEE_LOG_PATH_BASE=/test/log CUSTOM_AGENTD_LOGGING=/test/agentd/agentd.log CONFIG_CUSTOM_LIBTEEC_LOGGING=true make
 
 #### 使用说明
 1）确认tzdriver.ko已正常拉起，确认方法如下： 执行lsmod命令，并搜索关键字tzdriver，如果有显示，则已经正常拉起，示例如下： 
