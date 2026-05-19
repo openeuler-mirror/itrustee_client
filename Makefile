@@ -63,6 +63,10 @@ LIB_SOURCES := src/libteec_vendor/tee_client_api.c \
                src/libteec_vendor/tee_client_socket.c \
                src/libteec_vendor/tee_load_sec_file.c \
                src/libteec_vendor/tee_session_pool.c
+ifeq ($(CONFIG_CUSTOM_LIBTEEC_LOGGING), true)
+LIB_CFLAGS += -DCONFIG_CUSTOM_LIBTEEC_LOGGING
+LIB_SOURCES += src/common/tee_custom_log.c
+endif
 
 LIB_OBJECTS := $(LIB_SOURCES:.c=.o)
 
@@ -136,7 +140,7 @@ AGENTD_SOURCES := src/agentd/agentd.c \
 
 AGENTD_CFLAGS := $(COMMON_CFLAGS) -DSEC_STORAGE_DATA_KUNPENG_PATH -D_GNU_SOURCE -DCONFIG_KUNPENG_PLATFORM -DCONFIG_AUTH_USERNAME
 AGENTD_CFLAGS += -DCONFIG_AGENT_FS -DCONFIG_AGENT_SECLOAD -DCONFIG_AGENT_MISC -DCONFIG_AGENTD
-AGENTD_CFLAGS += -DDYNAMIC_TA_PATH=\"/var/itrustee/ta/\" -DCONFIG_CUSTOM_LOGGING=\"/var/log/agentd.log\"
+AGENTD_CFLAGS += -DDYNAMIC_TA_PATH=\"/var/itrustee/ta/\" -DCUSTOM_LOG_FILE_SIZE_LIMIT=524288
 AGENTD_CFLAGS += -Iinclude -Iinclude/cloud -Iext_include -Ilibboundscheck/include -Iinclude -Isrc/inc -Isrc/teecd/
 AGENTD_CFLAGS += -Isrc/authentication/ -Isrc/libteec_vendor/ -Isrc/common
 AGENTD_CFLAGS += -Werror -Wall -Wextra -fstack-protector-all -Wl,-z,relro,-z,now,-z,noexecstack -s -fPIE -pie -D_FORTIFY_SOURCE=2 -O2
@@ -145,10 +149,69 @@ ifneq ($(strip $(CFG_ENG)), user)
 AGENTD_CFLAGS += -DDEF_ENG
 endif
 
+ifeq ($(CUSTOM_AGENTD_LOGGING),)
+AGENTD_CFLAGS += -DCONFIG_CUSTOM_LOGGING=\"/var/log/agentd.log\"
+else
+AGENTD_CFLAGS += -DCONFIG_CUSTOM_LOGGING=\"$(CUSTOM_AGENTD_LOGGING)\"
+ifeq ($(filter /%,$(CUSTOM_AGENTD_LOGGING)),)
+$(error CUSTOM_AGENTD_LOGGING [$(CUSTOM_AGENTD_LOGGING)] must a Linux absolute path )
+endif
+endif
+
+ifeq ($(CUSTOM_AGENTD_LOGGING_BAK),)
+AGENTD_CFLAGS += -DCONFIG_CUSTOM_LOGGING_BAK=\"/var/log/agentd_bak.log\"
+else
+AGENTD_CFLAGS += -DCONFIG_CUSTOM_LOGGING_BAK=\"$(CUSTOM_AGENTD_LOGGING_BAK)\"
+ifeq ($(filter /%,$(CUSTOM_AGENTD_LOGGING_BAK)),)
+$(error CUSTOM_AGENTD_LOGGING_BAK [$(CUSTOM_AGENTD_LOGGING_BAK)] must a Linux absolute path )
+endif
+endif
+
 AGENTD_OBJECTS := $(AGENTD_SOURCES:.c=.o)
 
-$(TARGET_AGENTD): $(AGENTD_SOURCES)
+AGENTD_LOG_DIR := $(dir $(CUSTOM_AGENTD_LOGGING))
+AGENTD_BAK_LOG_DIR := $(dir $(CUSTOM_AGENTD_LOGGING_BAK))
+
+.PHONY: ensure-agentd-log-file
+ensure-agentd-log-file:
+ifeq ($(CUSTOM_AGENTD_LOGGING),)
+	@echo "CONFIG_CUSTOM_LOGGING is not defined, skipping log file creation."
+else
+	@if [ -n "$(AGENTD_LOG_DIR)" ] && [ "$(AGENTD_LOG_DIR)" != "./" ]; then \
+		echo "Ensuring log directory exists: $(AGENTD_LOG_DIR)"; \
+		mkdir -p "$(AGENTD_LOG_DIR)"; \
+	fi
+	@if [ ! -f "$(CUSTOM_AGENTD_LOGGING)" ]; then \
+		echo "Creating Agentd log file: $(CUSTOM_AGENTD_LOGGING)"; \
+		touch "$(CUSTOM_AGENTD_LOGGING)"; \
+		chmod 640 "$(CUSTOM_AGENTD_LOGGING)"; \
+	else \
+		echo "Agentd Log file already exists: $(CUSTOM_AGENTD_LOGGING)"; \
+	fi
+endif
+
+.PHONY: ensure-agentd-bak-log-file
+ensure-agentd-bak-log-file:
+ifeq ($(CUSTOM_AGENTD_LOGGING_BAK),)
+	@echo "CONFIG_CUSTOM_BAK_LOGGING is not defined, skipping log file creation."
+else
+	@if [ -n "$(AGENTD_BAK_LOG_DIR)" ] && [ "$(AGENTD_BAK_LOG_DIR)" != "./" ]; then \
+		echo "Ensuring bak log directory exists: $(AGENTD_BAK_LOG_DIR)"; \
+		mkdir -p "$(AGENTD_BAK_LOG_DIR)"; \
+	fi
+	@if [ ! -f "$(CUSTOM_AGENTD_LOGGING_BAK)" ]; then \
+		echo "Creating Agentd bak log file: $(CUSTOM_AGENTD_LOGGING_BAK)"; \
+		touch "$(CUSTOM_AGENTD_LOGGING_BAK)"; \
+		chmod 640 "$(CUSTOM_AGENTD_LOGGING_BAK)"; \
+	else \
+		echo "Agentd bak Log file already exists: $(CUSTOM_AGENTD_LOGGING_BAK)"; \
+	fi
+endif
+
+$(TARGET_AGENTD): $(AGENTD_SOURCES) ensure-agentd-log-file ensure-agentd-bak-log-file
 	@echo "compile agentd"
+	@echo "CUSTOM_AGENTD_LOGGING is $(CUSTOM_AGENTD_LOGGING)"
+	@echo "CUSTOM_AGENTD_LOGGING_BAK is $(CUSTOM_AGENTD_LOGGING_BAK)"
 	@$(CC) $(AGENTD_CFLAGS) -o $@ $(AGENTD_SOURCES) $(AGENTD_LDFLAGS)
 	@mkdir -p $(TARGET_DIR)
 	@mv agentd $(TARGET_DIR)

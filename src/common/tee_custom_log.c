@@ -12,6 +12,9 @@
 
 #include <stdio.h>
 #include <stdint.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/stat.h>
 
 #ifdef CONFIG_CUSTOM_LOGGING
 #include <time.h>
@@ -52,6 +55,26 @@ static int GetLogTimeInfo(char *logTimeInfo, size_t bufLen)
     if (count < 0) {
         fprintf(stderr, "the length of the print time is not as expected\n");
         return -1;
+    }
+
+    return 0;
+}
+
+static int checkFileLimitAndBackup(void)
+{
+    struct stat buf = {0};
+    int ret = stat(CONFIG_CUSTOM_LOGGING, &buf);
+    if (ret < 0) {
+        fprintf(stderr, "stat file failed, errno=%d\n", errno);
+        return ret;
+    }
+
+    if (buf.st_size >= CUSTOM_LOG_FILE_SIZE_LIMIT) {
+        ret = rename(CONFIG_CUSTOM_LOGGING, CONFIG_CUSTOM_LOGGING_BAK);
+        if (ret < 0) {
+            fprintf(stderr, "rename file failed, errno=%d\n", errno);
+            return ret;
+        }
     }
 
     return 0;
@@ -98,11 +121,13 @@ void LogPrint(uint8_t logLevel, const char *fmt, ...)
         return;
     }
 
+    (void)chmod(CONFIG_CUSTOM_LOGGING, S_IRUSR | S_IWUSR | S_IRGRP);
+    (void)checkFileLimitAndBackup();
     (void)fclose(fp);
 }
 
 #else
-void LogPrint(uint8_t logLevel, const char *fmt, ...)
+ __attribute__((weak)) void LogPrint(uint8_t logLevel, const char *fmt, ...)
 {
     (void)logLevel;
     (void)fmt;

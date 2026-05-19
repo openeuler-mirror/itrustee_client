@@ -13,7 +13,7 @@
 #ifndef TEE_LOG_H
 #define TEE_LOG_H
 
-#if (defined CONFIG_CUSTOM_LOGGING)
+#if (defined CONFIG_CUSTOM_LOGGING || defined CONFIG_CUSTOM_LIBTEEC_LOGGING)
 #include "tee_custom_log.h"
 #else
 #include "tee_sys_log.h"
