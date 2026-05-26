@@ -286,12 +286,13 @@ int TeeGetCaCmdline(int caPid, uint8_t *buffer, uint32_t *len)
 {
     char path[MAX_PATH_LENGTH] = { 0 };
     char cmdline[MAX_CMDLINE_LENGTH] = { 0 };
-    uint32_t freeLen = *len;
+    uint32_t freeLen = 0;
 
-    if (buffer == NULL || *len < MAX_CMDLINE_LENGTH + sizeof(uint32_t)) {
+    if (buffer == NULL || len == NULL || *len < MAX_CMDLINE_LENGTH + sizeof(uint32_t)) {
         tloge("buffer is null or len invalid\n");
         return -1;
     }
+    freeLen = *len;
 
     int ret = snprintf_s(path, sizeof(path), sizeof(path) - 1, "/proc/%d/cmdline", caPid);
     if (ret == -1) {
@@ -306,8 +307,6 @@ int TeeGetCaCmdline(int caPid, uint8_t *buffer, uint32_t *len)
     }
     parse_cmdline(cmdline, bytesRead);
 
-    *len = 0;
-
     ret = memcpy_s(buffer, freeLen, &bytesRead, sizeof(uint32_t));
     if (ret != EOK) {
         tloge("copy cmdline length failed, err %d\n", ret);
@@ -315,7 +314,6 @@ int TeeGetCaCmdline(int caPid, uint8_t *buffer, uint32_t *len)
     }
 
     buffer  += sizeof(uint32_t);
-    *len    += (uint32_t)sizeof(bytesRead);
     freeLen -= (uint32_t)sizeof(bytesRead);
 
     ret = memcpy_s(buffer, freeLen, &cmdline, bytesRead);
@@ -323,7 +321,7 @@ int TeeGetCaCmdline(int caPid, uint8_t *buffer, uint32_t *len)
         tloge("copy cmdline failed, err %d\n", ret);
         return ret;
     }
-    *len += (uint32_t)bytesRead;
+    *len = (uint32_t)bytesRead + (uint32_t)sizeof(bytesRead);
 
     tlogd("get ca cmdline len %d, str: %s\n", bytesRead, (char *)cmdline);
     return 0;
