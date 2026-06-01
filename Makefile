@@ -169,46 +169,7 @@ endif
 
 AGENTD_OBJECTS := $(AGENTD_SOURCES:.c=.o)
 
-AGENTD_LOG_DIR := $(dir $(CUSTOM_AGENTD_LOGGING))
-AGENTD_BAK_LOG_DIR := $(dir $(CUSTOM_AGENTD_LOGGING_BAK))
-
-.PHONY: ensure-agentd-log-file
-ensure-agentd-log-file:
-ifeq ($(CUSTOM_AGENTD_LOGGING),)
-	@echo "CONFIG_CUSTOM_LOGGING is not defined, skipping log file creation."
-else
-	@if [ -n "$(AGENTD_LOG_DIR)" ] && [ "$(AGENTD_LOG_DIR)" != "./" ]; then \
-		echo "Ensuring log directory exists: $(AGENTD_LOG_DIR)"; \
-		mkdir -p "$(AGENTD_LOG_DIR)"; \
-	fi
-	@if [ ! -f "$(CUSTOM_AGENTD_LOGGING)" ]; then \
-		echo "Creating Agentd log file: $(CUSTOM_AGENTD_LOGGING)"; \
-		touch "$(CUSTOM_AGENTD_LOGGING)"; \
-		chmod 640 "$(CUSTOM_AGENTD_LOGGING)"; \
-	else \
-		echo "Agentd Log file already exists: $(CUSTOM_AGENTD_LOGGING)"; \
-	fi
-endif
-
-.PHONY: ensure-agentd-bak-log-file
-ensure-agentd-bak-log-file:
-ifeq ($(CUSTOM_AGENTD_LOGGING_BAK),)
-	@echo "CONFIG_CUSTOM_BAK_LOGGING is not defined, skipping log file creation."
-else
-	@if [ -n "$(AGENTD_BAK_LOG_DIR)" ] && [ "$(AGENTD_BAK_LOG_DIR)" != "./" ]; then \
-		echo "Ensuring bak log directory exists: $(AGENTD_BAK_LOG_DIR)"; \
-		mkdir -p "$(AGENTD_BAK_LOG_DIR)"; \
-	fi
-	@if [ ! -f "$(CUSTOM_AGENTD_LOGGING_BAK)" ]; then \
-		echo "Creating Agentd bak log file: $(CUSTOM_AGENTD_LOGGING_BAK)"; \
-		touch "$(CUSTOM_AGENTD_LOGGING_BAK)"; \
-		chmod 640 "$(CUSTOM_AGENTD_LOGGING_BAK)"; \
-	else \
-		echo "Agentd bak Log file already exists: $(CUSTOM_AGENTD_LOGGING_BAK)"; \
-	fi
-endif
-
-$(TARGET_AGENTD): $(AGENTD_SOURCES) ensure-agentd-log-file ensure-agentd-bak-log-file
+$(TARGET_AGENTD): $(AGENTD_SOURCES)
 	@echo "compile agentd"
 	@echo "CUSTOM_AGENTD_LOGGING is $(CUSTOM_AGENTD_LOGGING)"
 	@echo "CUSTOM_AGENTD_LOGGING_BAK is $(CUSTOM_AGENTD_LOGGING_BAK)"

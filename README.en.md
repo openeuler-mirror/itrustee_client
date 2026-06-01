@@ -37,7 +37,7 @@ All the generated files are stored in the newly created directory dist.
 
 Users can specify the output logs for the teeos/ta/agentd process/libteec.so at compile time, as follows:
 The `TEE_LOG_PATH_BASE` parameter can specify the log storage path for TEE OS and TAs, provided that the path exists. This method also applies to single compilation tlogcat scenarios.
-b. The CUSTOM_AGENTD_LOGGING option can specify the file where the agentd process logs are saved. If the file (including the directory) does not exist, it will be created during compilation.
+b. The CUSTOM_AGENTD_LOGGING option can specify the file where the agentd process logs are saved. This file directory needs to be created in advance. If the file does not exist, it will be created during runtime
 c. Set CONFIG_CUSTOM_LIBTEEC_LOGGING=true, and implement the LogPrint function (input/output references tee_custom_log.c) for CA. This allows libteec.so to output logs using the custom LogPrint function.
 Compilation method example:
 TEE_LOG_PATH_BASE=/test/log CUSTOM_AGENTD_LOGGING=/test/agentd/agentd.log CONFIG_CUSTOM_LIBTEEC_LOGGING=true make
