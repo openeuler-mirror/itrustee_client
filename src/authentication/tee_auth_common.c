@@ -130,22 +130,32 @@ int TeeGetUserName(int caPid, unsigned int caUid, char *userName, size_t nameBuf
 static int LocatePkgName(const char *cmdLine, size_t cmdLen)
 {
     int rIndex = (int)cmdLen - 1;
-    bool rFound = false;
+    int nextArgStart = -1;
+    char *target_str = "-jar";
+    int target_len = strlen(target_str);
 
     while (rIndex >= 0) {
-        // there could be some '\0's at the end of this buffer, should skip them
-        if (cmdLine[rIndex] == '\0') {
-            if (rFound) {
-                break;
-            }
+        while (rIndex >= 0 && cmdLine[rIndex] == '\0') {
             rIndex--;
-            continue;
         }
-        rFound = true;
-        rIndex--;
+        if (rIndex < 0)
+            break;
+
+        int argEnd = rIndex;
+        while (rIndex >= 0 && cmdLine[rIndex] != '\0') {
+            rIndex--;
+        }
+        int argStart = rIndex + 1;
+        int argLen = argEnd - argStart + 1;
+
+        if (argLen == target_len && memcmp(cmdLine + argStart, target_str, target_len) == 0) {
+            return nextArgStart;
+        }
+
+        nextArgStart = argStart;
     }
 
-    return rIndex + 1;
+    return -1;
 }
 
 /* fd is valid, cmdLine won't be NULL, already checked in TeeGetCaName
@@ -171,6 +181,10 @@ static int ParsePkgName(const char *cmdLine, size_t cmdLen, char *caName, size_t
     }
 
     rIndex = LocatePkgName(cmdLine, cmdLen);
+    if (rIndex < 0) {
+        tlogw("locate pkg name failed,use default caname:%s.\n", caName);
+        return 0;
+    }
     int pkgLen = strnlen(cmdLine + rIndex, cmdLen - rIndex);
 
     errno_t ret = strncpy_s(caName, nameLen - 1, cmdLine + rIndex, pkgLen);
